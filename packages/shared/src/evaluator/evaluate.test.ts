@@ -930,6 +930,111 @@ describe.each(windows)('monotonic in now: %s', (_label, window, towerOverrides) 
   });
 });
 
+// ---------------------------------------------------------------------------
+// Streak shields
+// ---------------------------------------------------------------------------
+
+describe('shieldEarned: true when survived and any member is excused', () => {
+  it('survived with an excused member → shieldEarned: true', () => {
+    const out = evaluate(WINDOW.evaluateAt, [met('a'), short('b', { excused: true })], {
+      shieldCount: 0,
+    });
+    expect(out.periodStatus).toBe('survived');
+    expect(out.shieldEarned).toBe(true);
+  });
+
+  it('survived with no excused members → shieldEarned: false', () => {
+    const out = evaluate(WINDOW.evaluateAt, [met('a'), met('b')]);
+    expect(out.periodStatus).toBe('survived');
+    expect(out.shieldEarned).toBe(false);
+  });
+
+  it('survived early (before evaluateAt) with excused member → shieldEarned: true', () => {
+    const out = evaluate(BEFORE_WOBBLE, [met('a'), short('b', { excused: true })]);
+    expect(out.periodStatus).toBe('survived');
+    expect(out.shieldEarned).toBe(true);
+  });
+
+  it('collapsed (no shield) with an excused member → shieldEarned: false', () => {
+    const out = evaluate(WINDOW.evaluateAt, [short('a'), short('b', { excused: true })], {
+      shieldCount: 0,
+    });
+    expect(out.periodStatus).toBe('collapsed');
+    expect(out.shieldEarned).toBe(false);
+  });
+
+  it('open/wobbling → shieldEarned: false', () => {
+    const out = evaluate(BEFORE_WOBBLE, [short('a'), short('b', { excused: true })]);
+    expect(out.periodStatus).toBe('open');
+    expect(out.shieldEarned).toBe(false);
+  });
+});
+
+describe('shieldConsumed: collapse absorbed by shieldCount > 0', () => {
+  it('would-collapse with shieldCount > 0 → survived, shieldConsumed: true', () => {
+    const out = evaluate(WINDOW.evaluateAt, [short('a')], { shieldCount: 2 });
+    expect(out.periodStatus).toBe('survived');
+    expect(out.shieldConsumed).toBe(true);
+  });
+
+  it('would-collapse with shieldCount = 0 → normal collapse, shieldConsumed: false', () => {
+    const out = evaluate(WINDOW.evaluateAt, [short('a')], { shieldCount: 0 });
+    expect(out.periodStatus).toBe('collapsed');
+    expect(out.shieldConsumed).toBe(false);
+  });
+
+  it('shield consumption does not generate a baseBlock', () => {
+    const out = evaluate(WINDOW.evaluateAt, [short('a')], {
+      shieldCount: 1,
+      currentStreak: MIN_BLOCK_DAYS + 5,
+      runStartDate: '2026-02-20',
+    });
+    expect(out.periodStatus).toBe('survived');
+    expect(out.shieldConsumed).toBe(true);
+    expect(out).not.toHaveProperty('baseBlock');
+  });
+
+  it('shield consumption still sets nextPeriodStart', () => {
+    const out = evaluate(WINDOW.evaluateAt, [short('a')], { shieldCount: 1 });
+    expect(out.periodStatus).toBe('survived');
+    expect(out.nextPeriodStart).toBe(NEXT_PERIOD_START);
+  });
+
+  it('shield consumption still increments consecutiveMisses for the short member', () => {
+    const out = evaluate(WINDOW.evaluateAt, [met('a'), short('b')], { shieldCount: 1 });
+    expect(out.periodStatus).toBe('survived');
+    expect(out.shieldConsumed).toBe(true);
+    const bOutcome = out.perMember.find((m) => m.membershipId === 'b')!;
+    expect(bOutcome.consecutiveMisses).toBe(1);
+  });
+
+  it('shield consumption still generates dormancy transitions for at_risk→dormant members', () => {
+    const out = evaluate(WINDOW.evaluateAt, [short('a'), short('b', atRisk)], { shieldCount: 1 });
+    expect(out.periodStatus).toBe('survived');
+    expect(out.shieldConsumed).toBe(true);
+    // a: active→at_risk, b: at_risk→dormant
+    expect(sortedTransitions(out)).toEqual([toAtRisk('a'), toDormant('b')]);
+  });
+
+  it('shield consumption with shieldCount = 1 consumes the last shield', () => {
+    const out = evaluate(WINDOW.evaluateAt, [short('a')], { shieldCount: 1 });
+    expect(out.periodStatus).toBe('survived');
+    expect(out.shieldConsumed).toBe(true);
+  });
+
+  it('survived without collapse → shieldConsumed: false even with shields available', () => {
+    const out = evaluate(WINDOW.evaluateAt, [met('a')], { shieldCount: 3 });
+    expect(out.periodStatus).toBe('survived');
+    expect(out.shieldConsumed).toBe(false);
+  });
+
+  it('shieldCount defaults to 0 when omitted → normal collapse', () => {
+    const out = evaluate(WINDOW.evaluateAt, [short('a')]);
+    expect(out.periodStatus).toBe('collapsed');
+    expect(out.shieldConsumed).toBe(false);
+  });
+});
+
 describe('evaluator barrel', () => {
   it('exports a working evaluatePeriod', () => {
     const out = evaluator.evaluatePeriod(inputOf(BEFORE_WOBBLE, [met('a')]));

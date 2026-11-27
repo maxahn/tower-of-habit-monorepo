@@ -57,6 +57,8 @@ export type TowerConfig = PeriodScheduleConfig & {
   currentStreak: number;
   /** First period of the current run; null when currentStreak is 0. */
   runStartDate: LocalDate | null;
+  /** Streak shields banked (0–3). Shields absorb a collapse. */
+  shieldCount?: number;
 };
 
 /** The 2.2 spec's PeriodWindow (ISO-string instants). */
@@ -114,6 +116,10 @@ export interface EvaluationOutput {
   baseBlock?: BlockBoundaries;
   /** The day after periodEnd, on terminal statuses only. */
   nextPeriodStart?: string;
+  /** True when the period survived and any counted member was excused. */
+  shieldEarned: boolean;
+  /** True when a collapse was absorbed by a streak shield. */
+  shieldConsumed: boolean;
 }
 
 export class EvaluationInputError extends Error {
@@ -161,7 +167,13 @@ export function evaluatePeriod(input: EvaluationInput): EvaluationOutput {
 
   const anyShort = perMember.some((o) => o.standing === 'short');
   if (anyShort && !decided) {
-    return { periodStatus: now >= wobbleAt ? 'wobbling' : 'open', perMember, transitions: [] };
+    return {
+      periodStatus: now >= wobbleAt ? 'wobbling' : 'open',
+      perMember,
+      transitions: [],
+      shieldEarned: false,
+      shieldConsumed: false,
+    };
   }
 
   // Terminal: everyone counted met quota (at any now), or the period is decided.
@@ -193,13 +205,26 @@ export function evaluatePeriod(input: EvaluationInput): EvaluationOutput {
     if (step.transition) transitions.push(step.transition);
   });
 
+  // Shield logic: a collapse is absorbed when the tower has shields banked.
+  const shieldCount = tower.shieldCount ?? 0;
+  const shieldConsumed = collapsed && shieldCount > 0;
+  if (shieldConsumed) collapsed = false;
+
+  // A shield is earned when the period survived (including via shield) and any
+  // live member was excused (voluntary absence).
+  const anyExcused = perMember.some((o) => o.standing === 'excused');
+  const shieldEarned = !collapsed && anyExcused;
+
   const out: EvaluationOutput = {
     periodStatus: collapsed ? 'collapsed' : 'survived',
     perMember,
     transitions,
     nextPeriodStart: addDays(w.periodEnd, 1),
+    shieldEarned,
+    shieldConsumed,
   };
   // A collapse closes the run of survived periods before this one.
+  // Shield-consumed periods do NOT generate a base block (the tower survived).
   if (collapsed && tower.currentStreak >= MIN_BLOCK_DAYS && tower.runStartDate !== null) {
     out.baseBlock = {
       runStartDate: tower.runStartDate,

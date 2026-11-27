@@ -82,6 +82,7 @@ export async function loadEvaluationInput(
       height: tower.height,
       currentStreak: tower.currentStreak,
       runStartDate: currentRunStart(periods),
+      shieldCount: tower.shieldCount,
     },
     window,
     members,
