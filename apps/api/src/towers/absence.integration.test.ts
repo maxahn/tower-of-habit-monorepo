@@ -71,31 +71,38 @@ describe('POST /v1/towers/:id/absence', () => {
     expect((await readErrorBody(res)).error.code).toBe('absence_already_active');
   });
 
-  it('rejects a declaration that would exceed the 28-day annual budget', async () => {
+  it('rejects a declaration starting in the current period (absence_too_soon)', async () => {
     const s = await started();
     const member = s.members[1]!;
-    // Two 14-day stints exhaust the 28-day annual budget.
-    const res1 = await it_.request(`/v1/towers/${s.tower.id}/absence`, {
+    // Tower-local today is 2026-11-16 (the current period for a daily tower).
+    // from must be >= next period start (2026-11-17).
+    const res = await it_.request(`/v1/towers/${s.tower.id}/absence`, {
       as: member,
-      json: { from: '2026-11-17', to: '2026-11-30' },
+      json: { from: '2026-11-16', to: '2026-11-20' },
     });
-    expect(res1.status).toBe(200);
-    // Cancel the first to allow the second (concurrent cap).
-    await it_.request(`/v1/towers/${s.tower.id}/absence`, { method: 'DELETE', as: member });
-    const res2 = await it_.request(`/v1/towers/${s.tower.id}/absence`, {
+    expect(res.status).toBe(409);
+    expect((await readErrorBody(res)).error.code).toBe('absence_too_soon');
+  });
+
+  it('accepts a declaration starting on the next period start date', async () => {
+    const s = await started();
+    const member = s.members[1]!;
+    // Next period starts 2026-11-17 for a daily tower. Exactly on the boundary.
+    const res = await it_.request(`/v1/towers/${s.tower.id}/absence`, {
       as: member,
-      json: { from: '2026-12-01', to: '2026-12-14' },
+      json: { from: '2026-11-17', to: '2026-11-17' },
     });
-    expect(res2.status).toBe(200);
-    // Cancel the second to allow the third attempt.
-    await it_.request(`/v1/towers/${s.tower.id}/absence`, { method: 'DELETE', as: member });
-    // Budget is now 28 days (14 + 14). Even 1 more day fails.
-    const res3 = await it_.request(`/v1/towers/${s.tower.id}/absence`, {
+    expect(res.status).toBe(200);
+  });
+
+  it('accepts a declaration well in the future', async () => {
+    const s = await started();
+    const member = s.members[1]!;
+    const res = await it_.request(`/v1/towers/${s.tower.id}/absence`, {
       as: member,
-      json: { from: '2026-12-15', to: '2026-12-15' },
+      json: { from: '2026-12-01', to: '2026-12-05' },
     });
-    expect(res3.status).toBe(409);
-    expect((await readErrorBody(res3)).error.code).toBe('annual_budget_exceeded');
+    expect(res.status).toBe(200);
   });
 
   it('after the deadline, indicates the absence takes effect from the next period', async () => {
