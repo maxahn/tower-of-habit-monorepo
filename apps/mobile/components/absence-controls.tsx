@@ -7,7 +7,6 @@ import { Text } from '~/components/ui/text';
 import { useCancelAbsence, useDeclareAbsence } from '~/lib/hooks/use-absence';
 
 const MAX_ABSENCE_DAYS = 14;
-const ANNUAL_BUDGET = 28;
 
 function toLocalDate(d: Date): string {
   const y = d.getFullYear();
@@ -34,8 +33,6 @@ export function AbsenceControls({ towerId, member }: { towerId: string; member: 
   const [days, setDays] = useState(1);
 
   const hasActiveAbsence = member.voluntaryReturnDate !== null;
-  const daysUsed = member.voluntaryAbsenceDaysUsed;
-  const daysRemaining = ANNUAL_BUDGET - daysUsed;
 
   if (hasActiveAbsence) {
     return (
@@ -71,7 +68,7 @@ export function AbsenceControls({ towerId, member }: { towerId: string; member: 
     );
   }
 
-  const maxDays = Math.min(MAX_ABSENCE_DAYS, daysRemaining);
+  const maxDays = MAX_ABSENCE_DAYS;
   const today = new Date();
   const from = toLocalDate(today);
   const to = toLocalDate(addDays(today, days - 1));
@@ -87,44 +84,32 @@ export function AbsenceControls({ towerId, member }: { towerId: string; member: 
         <CardTitle className="text-sm">Declare absence</CardTitle>
       </CardHeader>
       <CardContent>
-        <Text variant="muted" className="mb-3 text-xs">
-          {daysRemaining} of {ANNUAL_BUDGET} annual days remaining
+        <View className="mb-3 flex-row flex-wrap gap-2">
+          {Array.from({ length: maxDays }, (_, i) => i + 1).map((n) => (
+            <Pressable
+              key={n}
+              onPress={() => setDays(n)}
+              className={`rounded-lg px-3 py-2 ${days === n ? 'bg-primary' : 'bg-muted'}`}
+            >
+              <Text
+                className={`text-sm font-medium ${
+                  days === n ? 'text-primary-foreground' : 'text-foreground'
+                }`}
+              >
+                {n}d
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+
+        <Text variant="muted" className="mb-3 text-sm">
+          Absent {days} {days === 1 ? 'day' : 'days'} · returns{' '}
+          {returnDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
         </Text>
 
-        {daysRemaining <= 0 ? (
-          <Text className="text-sm text-red-600 dark:text-red-400">
-            Annual absence budget exhausted.
-          </Text>
-        ) : (
-          <>
-            <View className="mb-3 flex-row flex-wrap gap-2">
-              {Array.from({ length: maxDays }, (_, i) => i + 1).map((n) => (
-                <Pressable
-                  key={n}
-                  onPress={() => setDays(n)}
-                  className={`rounded-lg px-3 py-2 ${days === n ? 'bg-primary' : 'bg-muted'}`}
-                >
-                  <Text
-                    className={`text-sm font-medium ${
-                      days === n ? 'text-primary-foreground' : 'text-foreground'
-                    }`}
-                  >
-                    {n}d
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-
-            <Text variant="muted" className="mb-3 text-sm">
-              Absent {days} {days === 1 ? 'day' : 'days'} · returns{' '}
-              {returnDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-            </Text>
-
-            <Button className="bg-primary" onPress={handleDeclare} disabled={declare.isPending}>
-              <Text className="font-semibold text-primary-foreground">Confirm absence</Text>
-            </Button>
-          </>
-        )}
+        <Button className="bg-primary" onPress={handleDeclare} disabled={declare.isPending}>
+          <Text className="font-semibold text-primary-foreground">Confirm absence</Text>
+        </Button>
       </CardContent>
     </Card>
   );

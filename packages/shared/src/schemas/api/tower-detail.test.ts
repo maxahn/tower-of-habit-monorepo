@@ -22,6 +22,7 @@ const TOWER = {
   nudgeLeadMinutes: 240,
   graceWindowMinutes: 120,
   lifecycle: 'draft',
+  shieldCount: 0,
   height: 0,
   currentStreak: 0,
   startedAt: null,
@@ -39,7 +40,6 @@ const MEMBER = {
   dormantSince: null,
   dormancyReason: null,
   voluntaryReturnDate: null,
-  voluntaryAbsenceDaysUsed: 0,
   joinedAt: '2026-01-01T12:00:00.000Z',
 };
 

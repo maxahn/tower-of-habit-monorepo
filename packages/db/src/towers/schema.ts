@@ -59,6 +59,8 @@ export const towers = pgTable(
     // DR-001. 0 reproduces the hard-cliff behaviour exactly.
     graceWindowMinutes: integer().notNull().default(120),
     lifecycle: towerLifecycleEnum().notNull().default('draft'),
+    // Absence-redesign: tower-level shield inventory, capped at 3.
+    shieldCount: integer().notNull().default(0),
     // Denormalised and evaluator-owned: written in the same transaction as the
     // period evaluation. The 1.12 recompute function derives both from entries
     // and periods and is the correctness oracle for these columns.
@@ -101,5 +103,9 @@ export const towers = pgTable(
     check('towers_height_nonnegative', sql`${table.height} >= 0`),
     check('towers_current_streak_nonnegative', sql`${table.currentStreak} >= 0`),
     check('towers_grace_window_range', sql`${table.graceWindowMinutes} BETWEEN 0 AND 360`),
+    check(
+      'towers_shield_count_range',
+      sql`${table.shieldCount} >= 0 AND ${table.shieldCount} <= 3`
+    ),
   ]
 );
