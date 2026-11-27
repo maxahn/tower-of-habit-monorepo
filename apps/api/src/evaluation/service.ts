@@ -188,6 +188,7 @@ export async function evaluateTowerPeriod(
     transitions,
     periods: loaded.periods,
     now,
+    shieldConsumed: out.shieldConsumed,
   });
 
   logger?.info(

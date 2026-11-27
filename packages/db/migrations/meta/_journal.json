@@ -120,6 +120,13 @@
       "when": 1795748134250,
       "tag": "0016_spooky_silhouette",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1795748870689,
+      "tag": "0017_hot_gabe_jones",
+      "breakpoints": true
     }
   ]
 }

@@ -140,6 +140,7 @@ const CASES: EnumCase[] = [
       'host_transferred',
       'hibernate',
       'at_risk',
+      'shield_consumed',
     ],
   },
 ];
