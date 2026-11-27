@@ -1,4 +1,4 @@
-Status: open
+Status: done
 Type: task
 Blocked by: 01
 
