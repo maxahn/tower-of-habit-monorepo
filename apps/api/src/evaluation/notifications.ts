@@ -16,17 +16,34 @@ export type EnqueueNotificationsParams = {
   transitions: MembershipTransition[];
   periods: TowerPeriod[];
   now: Date;
+  shieldConsumed?: boolean;
 };
 
 export async function enqueueEvaluationNotifications(
   tx: Db,
   params: EnqueueNotificationsParams
 ): Promise<number> {
-  const { tower, periodId, outcome, memberships, transitions, now } = params;
-
-  if (outcome === 'survived') return 0;
+  const { tower, periodId, outcome, memberships, transitions, now, shieldConsumed } = params;
 
   let count = 0;
+
+  // A shield-consumed event fires for every live member so the whole tower
+  // knows the shield protected them. The outcome is 'survived' (the shield
+  // turned the collapse into a survive), so this runs before the outcome
+  // switch below.
+  if (shieldConsumed) {
+    for (const m of memberships) {
+      await ensure(tx, m.userId, tower.id, now, {
+        type: 'shield_consumed',
+        towerId: tower.id,
+        periodId,
+        userId: m.userId,
+      });
+      count++;
+    }
+  }
+
+  if (outcome === 'survived') return count;
 
   if (outcome === 'collapsed') {
     for (const m of memberships) {

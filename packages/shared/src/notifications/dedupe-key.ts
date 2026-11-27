@@ -56,6 +56,8 @@ export const NOTIFICATION_TYPES = [
   // Phase 3 additions.
   'hibernate',
   'at_risk',
+  // Absence redesign: streak shields.
+  'shield_consumed',
 ] as const;
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
@@ -115,7 +117,8 @@ export type NotificationEvent =
   | { type: 'block_completed'; blockId: string; userId: string }
   | { type: 'tower_started' | 'tower_archived'; towerId: string; userId: string }
   | { type: 'host_transferred'; periodId: string; userId: string }
-  | { type: 'at_risk'; membershipId: string; periodId: string };
+  | { type: 'at_risk'; membershipId: string; periodId: string }
+  | { type: 'shield_consumed'; towerId: string; periodId: string; userId: string };
 
 export class InvalidDedupeKeyInputError extends Error {
   constructor(
@@ -178,6 +181,13 @@ export function buildDedupeKey(event: NotificationEvent): string {
       return [event.type, segment('towerId', event.towerId), segment('userId', event.userId)].join(
         SEPARATOR
       );
+    case 'shield_consumed':
+      return [
+        event.type,
+        segment('towerId', event.towerId),
+        segment('periodId', event.periodId),
+        segment('userId', event.userId),
+      ].join(SEPARATOR);
     default: {
       // Exhaustiveness: a new notification_type cannot compile until someone
       // chooses its scope above. That is the whole guard against a type whose

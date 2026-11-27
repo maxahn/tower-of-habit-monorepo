@@ -34,6 +34,7 @@ const SAMPLES: Record<NotificationType, NotificationEvent> = {
   host_transferred: { type: 'host_transferred', periodId: PERIOD, userId: USER },
   hibernate: { type: 'hibernate', periodId: PERIOD, userId: USER },
   at_risk: { type: 'at_risk', membershipId: MEMBERSHIP, periodId: PERIOD },
+  shield_consumed: { type: 'shield_consumed', towerId: TOWER, periodId: PERIOD, userId: USER },
 };
 
 /**
@@ -76,6 +77,10 @@ const GOLDEN: ReadonlyArray<readonly [NotificationType, string]> = [
     'hibernate:3f1c6d32-6a4e-4a9e-bb1f-8f0f5a4f2c11:8f0f5a4f-2c11-4a9e-bb1f-3f1c6d326a4e',
   ],
   ['at_risk', 'at_risk:a94b1d7e-5c33-4f81-9e2a-6b0d8c4f1e55:3f1c6d32-6a4e-4a9e-bb1f-8f0f5a4f2c11'],
+  [
+    'shield_consumed',
+    'shield_consumed:c0ffee00-dead-4bee-8f00-1234567890ab:3f1c6d32-6a4e-4a9e-bb1f-8f0f5a4f2c11:8f0f5a4f-2c11-4a9e-bb1f-3f1c6d326a4e',
+  ],
 ];
 
 describe('buildDedupeKey — the frozen format', () => {
@@ -143,6 +148,40 @@ describe('buildDedupeKey — scopes', () => {
   });
 });
 
+describe('buildDedupeKey — shield_consumed is per tower, period and user', () => {
+  it('gives different keys per user for the same tower and period', () => {
+    const a = buildDedupeKey({
+      type: 'shield_consumed',
+      towerId: TOWER,
+      periodId: PERIOD,
+      userId: USER,
+    });
+    const b = buildDedupeKey({
+      type: 'shield_consumed',
+      towerId: TOWER,
+      periodId: PERIOD,
+      userId: OTHER_USER,
+    });
+    expect(a).not.toBe(b);
+  });
+
+  it('gives different keys per period for the same tower and user', () => {
+    const a = buildDedupeKey({
+      type: 'shield_consumed',
+      towerId: TOWER,
+      periodId: PERIOD,
+      userId: USER,
+    });
+    const b = buildDedupeKey({
+      type: 'shield_consumed',
+      towerId: TOWER,
+      periodId: OTHER_PERIOD,
+      userId: USER,
+    });
+    expect(a).not.toBe(b);
+  });
+});
+
 /**
  * The pair that justifies keying a REPEATABLE event on the period rather than
  * on the tower. Tested together because either one alone looks arbitrary.
@@ -170,6 +209,8 @@ describe('buildDedupeKey — grammar', () => {
     ['periodId', { type: 'at_risk', membershipId: MEMBERSHIP, periodId: '' }],
     ['towerId', { type: 'tower_started', towerId: '', userId: USER }],
     ['blockId', { type: 'block_completed', blockId: '', userId: USER }],
+    ['towerId', { type: 'shield_consumed', towerId: '', periodId: PERIOD, userId: USER }],
+    ['periodId', { type: 'shield_consumed', towerId: TOWER, periodId: '', userId: USER }],
   ] as ReadonlyArray<readonly [string, NotificationEvent]>)(
     'rejects an empty %s',
     (field, event) => {
@@ -205,7 +246,7 @@ describe('buildDedupeKey — grammar', () => {
     const longest = Math.max(...NOTIFICATION_TYPES.map((t) => buildDedupeKey(SAMPLES[t]).length));
     expect(longest).toBeLessThanOrEqual(200);
     expect(longest).toBe(
-      'host_transferred'.length + 1 + PERIOD.length + 1 + USER.length // 87
+      'shield_consumed'.length + 1 + TOWER.length + 1 + PERIOD.length + 1 + USER.length // 126
     );
   });
 });

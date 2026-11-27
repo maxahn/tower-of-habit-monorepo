@@ -48,6 +48,8 @@ export const notificationTypeEnum = pgEnum('notification_type', [
   // Phase 3 additions.
   'hibernate',
   'at_risk',
+  // Absence redesign: streak shields.
+  'shield_consumed',
 ]);
 
 // pending -> sent | failed | skipped, with failed -> pending as an explicit
