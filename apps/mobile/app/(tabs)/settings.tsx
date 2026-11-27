@@ -10,6 +10,7 @@ import {
   ScrollView,
   View,
 } from 'react-native';
+import { router } from 'expo-router';
 import Constants from 'expo-constants';
 import type { MeResponse, MeSessionsResponse } from '@tower-of-habit/shared';
 import { Button } from '~/components/ui/button';
@@ -315,6 +316,33 @@ export default function SettingsScreen() {
           <Button variant="destructive" onPress={handleSignOut}>
             <Text>Sign out</Text>
           </Button>
+
+          {/* Dev tools (dev builds only) */}
+          {__DEV__ && (
+            <View className="rounded-lg border border-border bg-card p-4">
+              <Text className="text-base font-semibold text-foreground">Developer</Text>
+              <View className="mt-2 gap-2">
+                <Pressable
+                  className="rounded-lg border border-border p-3"
+                  onPress={() => router.push('/animation-test')}
+                >
+                  <Text className="text-sm text-primary">Animation Test</Text>
+                  <Text variant="muted" className="mt-0.5 text-xs">
+                    Test forming block animations and color blending
+                  </Text>
+                </Pressable>
+                <Pressable
+                  className="rounded-lg border border-border p-3"
+                  onPress={() => router.push('/dev')}
+                >
+                  <Text className="text-sm text-primary">Component Gallery</Text>
+                  <Text variant="muted" className="mt-0.5 text-xs">
+                    Browse UI component variants
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+          )}
 
           {/* About */}
           <View className="items-center gap-1 pt-2">

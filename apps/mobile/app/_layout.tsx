@@ -62,6 +62,10 @@ function RootNavigator() {
       </Stack.Protected>
 
       <Stack.Screen name="dev" />
+      <Stack.Screen
+        name="animation-test"
+        options={{ headerShown: true, title: 'Animation Test' }}
+      />
     </Stack>
   );
 }
