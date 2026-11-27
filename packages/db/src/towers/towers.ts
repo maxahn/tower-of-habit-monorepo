@@ -13,7 +13,14 @@ export type Tower = typeof towers.$inferSelect;
 // and currentStreak are evaluator-owned.
 export type NewTower = Omit<
   typeof towers.$inferInsert,
-  'id' | 'lifecycle' | 'startedAt' | 'createdAt' | 'height' | 'currentStreak' | 'joinCode'
+  | 'id'
+  | 'lifecycle'
+  | 'startedAt'
+  | 'createdAt'
+  | 'height'
+  | 'currentStreak'
+  | 'shieldCount'
+  | 'joinCode'
 > & { joinCode?: string };
 // The host changes only through host reassignment, not a patch.
 export type TowerPatch = Partial<Omit<NewTower, 'hostId'>>;
@@ -86,9 +93,10 @@ export async function updateTower(db: Db, id: string, patch: TowerPatch): Promis
     createdAt,
     height,
     currentStreak,
+    shieldCount,
     ...safe
   } = patch as Record<string, unknown>;
-  void [_id, hostId, lifecycle, startedAt, createdAt, height, currentStreak];
+  void [_id, hostId, lifecycle, startedAt, createdAt, height, currentStreak, shieldCount];
   if (safe.timezone !== undefined && !isValidTimeZone(safe.timezone as string)) {
     throw new InvalidTimeZoneError(safe.timezone as string);
   }
@@ -145,6 +153,28 @@ export async function closeTowerRun(db: Db, id: string): Promise<Tower> {
     .where(eq(towers.id, id))
     .returning();
   if (!row) throw new TowerNotFoundError(id);
+  return row;
+}
+
+/** Absence-redesign: grant one shield, capped at 3. */
+export async function incrementShieldCount(db: Db, towerId: string): Promise<Tower> {
+  const [row] = await db
+    .update(towers)
+    .set({ shieldCount: sql`LEAST(${towers.shieldCount} + 1, 3)` })
+    .where(eq(towers.id, towerId))
+    .returning();
+  if (!row) throw new TowerNotFoundError(towerId);
+  return row;
+}
+
+/** Absence-redesign: spend one shield, floored at 0. */
+export async function decrementShieldCount(db: Db, towerId: string): Promise<Tower> {
+  const [row] = await db
+    .update(towers)
+    .set({ shieldCount: sql`GREATEST(${towers.shieldCount} - 1, 0)` })
+    .where(eq(towers.id, towerId))
+    .returning();
+  if (!row) throw new TowerNotFoundError(towerId);
   return row;
 }
 
@@ -236,7 +266,6 @@ export type TowerMemberRow = {
   dormantSince: Date | null;
   dormancyReason: 'consecutive_miss' | 'backstop' | 'voluntary' | null;
   voluntaryReturnDate: string | null;
-  voluntaryAbsenceDaysUsed: number;
   joinedAt: Date;
 };
 
@@ -257,7 +286,6 @@ export async function listTowerMembers(db: Db, towerId: string): Promise<TowerMe
       dormantSince: memberships.dormantSince,
       dormancyReason: memberships.dormancyReason,
       voluntaryReturnDate: memberships.voluntaryReturnDate,
-      voluntaryAbsenceDaysUsed: memberships.voluntaryAbsenceDaysUsed,
       joinedAt: memberships.joinedAt,
     })
     .from(memberships)

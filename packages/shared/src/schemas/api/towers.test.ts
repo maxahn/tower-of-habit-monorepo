@@ -244,6 +244,7 @@ describe('towerResponseSchema', () => {
     nudgeLeadMinutes: 240,
     graceWindowMinutes: 120,
     lifecycle: 'active',
+    shieldCount: 0,
     height: 12,
     currentStreak: 4,
     startedAt: '2026-01-01T00:00:00.000Z',

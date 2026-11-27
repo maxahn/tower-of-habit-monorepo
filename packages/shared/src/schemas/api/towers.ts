@@ -179,6 +179,7 @@ export const towerResponseSchema = z.object({
   nudgeLeadMinutes: z.int(),
   graceWindowMinutes: nonNegativeInt,
   lifecycle: towerStatusSchema,
+  shieldCount: z.number().int().min(0).max(3),
   height: nonNegativeInt,
   currentStreak: nonNegativeInt,
   startedAt: timestamp.nullable(),
@@ -204,7 +205,6 @@ export const towerMemberSchema = z.strictObject({
   dormantSince: timestamp.nullable(),
   dormancyReason: dormancyReasonSchema.nullable(),
   voluntaryReturnDate: localDate.nullable(),
-  voluntaryAbsenceDaysUsed: nonNegativeInt,
   joinedAt: timestamp,
 });
 export type TowerMember = z.infer<typeof towerMemberSchema>;

@@ -30,13 +30,6 @@ export async function declareAbsence(
   if (membership.voluntaryReturnDate !== null) {
     throw new DomainError(409, 'absence_already_active', 'You already have an active absence');
   }
-  if (membership.voluntaryAbsenceDaysUsed + days > 28) {
-    throw new DomainError(
-      409,
-      'annual_budget_exceeded',
-      'Your annual absence budget of 28 days would be exceeded'
-    );
-  }
   const voluntaryReturnDate = addDays(to, 1);
   const [period] = await listPeriodsForTower(tx, tower.id, 1);
   const afterDeadline =
@@ -47,7 +40,6 @@ export async function declareAbsence(
   }
   await updateMembership(tx, membership.id, {
     voluntaryReturnDate,
-    voluntaryAbsenceDaysUsed: membership.voluntaryAbsenceDaysUsed + days,
   });
   return { from, to };
 }

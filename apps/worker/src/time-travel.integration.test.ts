@@ -341,7 +341,6 @@ describe('40-day timeline', () => {
       await transitionMembership(db, memB.id, { to: 'dormant', reason: 'voluntary' }, noonOf(date));
       await updateMembership(db, memB.id, {
         voluntaryReturnDate: dayDate(25),
-        voluntaryAbsenceDaysUsed: 4,
       });
 
       const period = await pendingPeriod(date);
