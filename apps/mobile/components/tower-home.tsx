@@ -1,14 +1,17 @@
+import { useMemo } from 'react';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import type { TowerActiveResponse, PeriodPreviewResponse } from '@tower-of-habit/shared';
 import { AbsenceControls } from '~/components/absence-controls';
 import { Countdown } from '~/components/countdown';
+import type { FormingMember } from '~/components/forming-block';
 import { MemberRow } from '~/components/member-row';
 import { TowerVisualBoundary } from '~/components/tower-visual-boundary';
 import { Button } from '~/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card';
 import { Text } from '~/components/ui/text';
 import { useAuth } from '~/lib/auth-context';
+import { getMemberColorMap } from '~/lib/member-colors';
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
@@ -59,6 +62,17 @@ export function TowerHome({
 
   const isCollapsing = preview?.periodStatus === 'collapsed';
 
+  const colorMap = useMemo(() => getMemberColorMap(data.members), [data.members]);
+
+  const formingMembers: FormingMember[] | undefined = useMemo(() => {
+    if (!preview) return undefined;
+    return preview.members.map((pm) => ({
+      membershipId: pm.membershipId,
+      color: colorMap.get(pm.membershipId) ?? '#3B82F6',
+      standing: pm.standing,
+    }));
+  }, [preview, colorMap]);
+
   return (
     <View className="gap-4">
       {/* Tower visual */}
@@ -66,6 +80,8 @@ export function TowerHome({
         height={totalHeight(data)}
         blocks={data.blocks}
         isCollapsing={isCollapsing}
+        formingMembers={formingMembers}
+        periodStatus={preview?.periodStatus}
       />
 
       {/* Header */}

@@ -1,6 +1,6 @@
 # Progress
 
-**Next task:** Phase 5 complete. Ready for exit gate testing.
+**Next task:** Test forming block animation on device. Ready for exit gate testing.
 
 **Blockers:** None
 

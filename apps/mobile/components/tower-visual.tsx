@@ -9,6 +9,7 @@ import Animated, {
   interpolate,
 } from 'react-native-reanimated';
 import type { BaseBlockResponse } from '@tower-of-habit/shared';
+import { FormingBlock, type FormingMember } from '~/components/forming-block';
 
 const MAX_VISIBLE_BLOCKS = 20;
 const COLLAPSE_DURATION = 600;
@@ -18,6 +19,8 @@ interface TowerVisualProps {
   height: number;
   blocks: BaseBlockResponse[];
   isCollapsing: boolean;
+  formingMembers?: FormingMember[];
+  periodStatus?: 'open' | 'wobbling' | 'survived' | 'collapsed';
 }
 
 function BlockSegment({
@@ -57,7 +60,13 @@ function BlockSegment({
   return <View className={`h-6 w-full rounded-sm border ${borderColor} ${bg}`} />;
 }
 
-export function TowerVisual({ height, blocks, isCollapsing }: TowerVisualProps) {
+export function TowerVisual({
+  height,
+  blocks,
+  isCollapsing,
+  formingMembers,
+  periodStatus,
+}: TowerVisualProps) {
   const colorScheme = (useColorScheme() ?? 'light') as 'light' | 'dark';
   const collapseProgress = useSharedValue(0);
   const prevHeight = useSharedValue(height);
@@ -113,6 +122,13 @@ export function TowerVisual({ height, blocks, isCollapsing }: TowerVisualProps) 
   return (
     <View className="items-center px-4 py-2">
       <View className="w-3/5">
+        {/* Forming block — shows per-member completion progress */}
+        {formingMembers && formingMembers.length > 0 && periodStatus && (
+          <View className="mb-1">
+            <FormingBlock members={formingMembers} periodStatus={periodStatus} />
+          </View>
+        )}
+
         {/* Current run blocks — collapse when tower falls */}
         <Animated.View style={collapseStyle} className="gap-1">
           {Array.from({ length: currentVisible }, (_, i) => (

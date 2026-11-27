@@ -15,7 +15,8 @@ Detailed plan: `docs/phase-5-PLAN.md` · Tickets: `docs/phase-5-tickets.md`
 - [x] **5.9** Tower animation (Reanimated; Skia deferred)
 - [x] **5.10** Base block history (strata view)
 - [x] **5.11** Dormancy and absence UI
-- [ ] **5.12** Solo-active warning
-- [ ] **5.13** Empty states and first-run guidance
-- [ ] **5.14** Offline and flaky-connection handling
-- [ ] **5.15** Settings screen (full)
+- [x] **5.12** Solo-active warning
+- [x] **5.13** Empty states and first-run guidance
+- [x] **5.14** Offline and flaky-connection handling
+- [x] **5.15** Settings screen (full)
+- [x] **5.16** Forming block animation (layer cake + ember glow + color forge)
