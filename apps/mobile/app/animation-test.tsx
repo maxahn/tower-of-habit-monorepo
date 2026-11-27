@@ -1,6 +1,10 @@
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
+import { EmberBlock } from '~/components/forming-block-ember';
+import { GravityWellBlock } from '~/components/forming-block-gravity';
+import { MoltenPourBlock } from '~/components/forming-block-pour';
+import { ScaffoldBlock } from '~/components/forming-block-scaffold';
 import { FormingBlock, type FormingMember } from '~/components/forming-block';
 import { TowerVisual } from '~/components/tower-visual';
 import { Button } from '~/components/ui/button';
@@ -20,10 +24,21 @@ const MOCK_MEMBERS: { id: string; name: string; color: string }[] = [
 
 type PeriodStatus = 'open' | 'wobbling' | 'survived' | 'collapsed';
 
+const CONCEPTS = [
+  { key: 'layer-cake', label: 'Layer Cake', desc: 'Colored stripes slide in per member' },
+  { key: 'gravity-well', label: 'Gravity Well', desc: 'Orbs hover, then slam down together' },
+  { key: 'molten-pour', label: 'Molten Pour', desc: 'Liquid fills a mold, then cools' },
+  { key: 'scaffold', label: 'Scaffold', desc: 'Faces fill in, then solidify' },
+  { key: 'ember', label: 'Ember', desc: 'Dim ember glows brighter, then ignites' },
+] as const;
+
+type ConceptKey = (typeof CONCEPTS)[number]['key'];
+
 export default function AnimationTestScreen() {
   if (!__DEV__) return <Redirect href="/habits" />;
 
   const { colorScheme, toggleColorScheme } = useColorScheme();
+  const [concept, setConcept] = useState<ConceptKey>('layer-cake');
   const [memberCount, setMemberCount] = useState(2);
   const [metSet, setMetSet] = useState<Set<string>>(new Set());
   const [status, setStatus] = useState<PeriodStatus>('open');
@@ -65,6 +80,24 @@ export default function AnimationTestScreen() {
     setStatus('collapsed');
   }
 
+  function renderConcept() {
+    const props = { members: formingMembers, periodStatus: status };
+    switch (concept) {
+      case 'layer-cake':
+        return <FormingBlock {...props} />;
+      case 'gravity-well':
+        return <GravityWellBlock {...props} />;
+      case 'molten-pour':
+        return <MoltenPourBlock {...props} />;
+      case 'scaffold':
+        return <ScaffoldBlock {...props} />;
+      case 'ember':
+        return <EmberBlock {...props} />;
+    }
+  }
+
+  const currentConcept = CONCEPTS.find((c) => c.key === concept)!;
+
   return (
     <ScrollView className="flex-1 bg-background">
       <View className="gap-6 p-6">
@@ -82,18 +115,46 @@ export default function AnimationTestScreen() {
           </Button>
         </View>
 
-        <Separator />
-
-        {/* Forming Block — isolated */}
+        {/* Concept picker */}
         <Card>
           <CardHeader>
-            <CardTitle>Forming Block</CardTitle>
+            <CardTitle>Animation Concept</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <View className="gap-2">
+              {CONCEPTS.map((c) => (
+                <Pressable
+                  key={c.key}
+                  className={`rounded-lg border p-3 ${concept === c.key ? 'border-primary bg-primary/5' : 'border-border'}`}
+                  onPress={() => {
+                    setConcept(c.key);
+                    resetAll();
+                  }}
+                >
+                  <Text
+                    className={`text-sm font-semibold ${concept === c.key ? 'text-primary' : 'text-foreground'}`}
+                  >
+                    {c.label}
+                  </Text>
+                  <Text variant="muted" className="mt-0.5 text-xs">
+                    {c.desc}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          </CardContent>
+        </Card>
+
+        <Separator />
+
+        {/* Active concept preview */}
+        <Card>
+          <CardHeader>
+            <CardTitle>{currentConcept.label}</CardTitle>
           </CardHeader>
           <CardContent>
             <View className="items-center">
-              <View className="w-3/5">
-                <FormingBlock members={formingMembers} periodStatus={status} />
-              </View>
+              <View className="w-3/5">{renderConcept()}</View>
             </View>
 
             {/* Member toggles */}
@@ -199,42 +260,44 @@ export default function AnimationTestScreen() {
 
         <Separator />
 
-        {/* Full tower visual with forming block */}
-        <Card>
-          <CardHeader>
-            <View className="flex-row items-center justify-between">
-              <CardTitle>Full Tower</CardTitle>
-              <View className="flex-row gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onPress={() => setTowerHeight((h) => Math.max(1, h - 1))}
-                >
-                  <Text>-</Text>
-                </Button>
-                <Text className="self-center text-sm text-muted-foreground">
-                  Height: {towerHeight}
-                </Text>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onPress={() => setTowerHeight((h) => Math.min(20, h + 1))}
-                >
-                  <Text>+</Text>
-                </Button>
+        {/* Full tower visual (layer-cake only since it's wired into TowerVisual) */}
+        {concept === 'layer-cake' && (
+          <Card>
+            <CardHeader>
+              <View className="flex-row items-center justify-between">
+                <CardTitle>Full Tower</CardTitle>
+                <View className="flex-row gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onPress={() => setTowerHeight((h) => Math.max(1, h - 1))}
+                  >
+                    <Text>-</Text>
+                  </Button>
+                  <Text className="self-center text-sm text-muted-foreground">
+                    Height: {towerHeight}
+                  </Text>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onPress={() => setTowerHeight((h) => Math.min(20, h + 1))}
+                  >
+                    <Text>+</Text>
+                  </Button>
+                </View>
               </View>
-            </View>
-          </CardHeader>
-          <CardContent>
-            <TowerVisual
-              height={towerHeight}
-              blocks={[]}
-              isCollapsing={status === 'collapsed'}
-              formingMembers={formingMembers}
-              periodStatus={status}
-            />
-          </CardContent>
-        </Card>
+            </CardHeader>
+            <CardContent>
+              <TowerVisual
+                height={towerHeight}
+                blocks={[]}
+                isCollapsing={status === 'collapsed'}
+                formingMembers={formingMembers}
+                periodStatus={status}
+              />
+            </CardContent>
+          </Card>
+        )}
 
         {/* Color palette reference */}
         <Card>
