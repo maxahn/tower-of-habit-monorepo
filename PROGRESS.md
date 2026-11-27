@@ -1,10 +1,12 @@
 # Progress
 
-**Next task:** Test forming block animation on device. Ready for exit gate testing.
+**Next task:** Exit gate testing. Ready for device testing of all animation concepts.
 
 **Blockers:** None
 
 ## Done
+
+- 5.17 Tower animation v2: Implemented the drop-merge animation concept per `docs/tower-animation.md`. Created `forming-block-drop-merge.tsx` with: per-member ghost block drops (soft landing for intermediate, heavy landing for final), 3 merge style variants (impact flash, phase-through fade, stack-then-compress), 3 color representation variants (vertical stripes, horizontal layers, HSL-blended), progressive opacity ramp (25% → 100% as members complete), final merge with shockwave ring / scatter particles / tower shake / solidification flash (each independently togglable), 5 collapse style variants (crumble top-to-bottom, topple rotation, sink compression, shatter radial, fade-wobble), 3 partial-block-on-collapse behaviors (participates with tower, rejects first then tower, dissolves then tower), progressive wobble animation with configurable intensity, shield-consumed golden shimmer solidification variant, and haptic feedback (medium impact on final landing, heavy on collapse). Updated test screen with full control surface: merge/color/collapse/partial-block pickers, effect toggles, wobble intensity selector, shield-consumed switch, expanded member count (2–6), and wobble trigger button. Added "Forming block" to GLOSSARY.md.
 
 - Architecture: Extract `logHabitEntry` into entries service module (Candidate 6). Moved the 85-line domain pipeline (day-boundary resolution, gap-fill, qualification, entry write, lastQualifyingDate bookkeeping, dormancy wake-up, sourceOf) from the POST /entries route handler into `logHabitEntry(tx, habit, body, now)` in `entries/service.ts`. Route handler reduced to a 3-line adapter. DB-layer `logEntry()` (zero production callers) left for follow-up deletion with test migration.
 

@@ -20,3 +20,4 @@ Detailed plan: `docs/phase-5-PLAN.md` · Tickets: `docs/phase-5-tickets.md`
 - [x] **5.14** Offline and flaky-connection handling
 - [x] **5.15** Settings screen (full)
 - [x] **5.16** Forming block animation (layer cake + ember glow + color forge)
+- [x] **5.17** Tower animation v2: drop-merge concept, collapse variants, wobble, shield, haptics

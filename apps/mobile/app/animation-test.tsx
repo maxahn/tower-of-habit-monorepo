@@ -1,7 +1,14 @@
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, Switch, View } from 'react-native';
 import { BlockDropDemo } from '~/components/forming-block-drop';
+import {
+  DropMergeDemo,
+  type MergeStyle,
+  type ColorStyle,
+  type CollapseStyle,
+  type PartialBlockBehavior,
+} from '~/components/forming-block-drop-merge';
 import { EmberBlock } from '~/components/forming-block-ember';
 import { GravityWellBlock } from '~/components/forming-block-gravity';
 import { MoltenPourBlock } from '~/components/forming-block-pour';
@@ -21,11 +28,19 @@ const MOCK_MEMBERS: { id: string; name: string; color: string }[] = [
   { id: '1', name: 'You', color: PALETTE[0]! },
   { id: '2', name: 'Alice', color: PALETTE[1]! },
   { id: '3', name: 'Bob', color: PALETTE[2]! },
+  { id: '4', name: 'Carol', color: PALETTE[3]! },
+  { id: '5', name: 'Dave', color: PALETTE[4]! },
+  { id: '6', name: 'Eve', color: PALETTE[5]! },
 ];
 
 type PeriodStatus = 'open' | 'wobbling' | 'survived' | 'collapsed';
 
 const CONCEPTS = [
+  {
+    key: 'drop-merge',
+    label: 'Drop Merge',
+    desc: 'Per-member blocks drop and merge together',
+  },
   {
     key: 'block-drop',
     label: 'Block Drop',
@@ -40,15 +55,88 @@ const CONCEPTS = [
 
 type ConceptKey = (typeof CONCEPTS)[number]['key'];
 
+// ── Picker helper ───────────────────────────────────────────────────
+
+function OptionRow<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (v: T) => void;
+}) {
+  return (
+    <View className="gap-1">
+      <Text variant="small" className="font-semibold text-muted-foreground">
+        {label}
+      </Text>
+      <View className="flex-row flex-wrap gap-1.5">
+        {options.map((opt) => (
+          <Button
+            key={opt.value}
+            variant={value === opt.value ? 'default' : 'outline'}
+            size="sm"
+            onPress={() => onChange(opt.value)}
+          >
+            <Text>{opt.label}</Text>
+          </Button>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+function ToggleChip({
+  label,
+  enabled,
+  onToggle,
+}: {
+  label: string;
+  enabled: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <Pressable
+      className={`rounded-full px-3 py-1 ${enabled ? 'bg-primary' : 'bg-muted'}`}
+      onPress={onToggle}
+    >
+      <Text
+        className={`text-xs font-semibold ${enabled ? 'text-primary-foreground' : 'text-muted-foreground'}`}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+// ── Main screen ─────────────────────────────────────────────────────
+
 export default function AnimationTestScreen() {
   if (!__DEV__) return <Redirect href="/habits" />;
 
   const { colorScheme, toggleColorScheme } = useColorScheme();
-  const [concept, setConcept] = useState<ConceptKey>('block-drop');
-  const [memberCount, setMemberCount] = useState(2);
+
+  // Core state
+  const [concept, setConcept] = useState<ConceptKey>('drop-merge');
+  const [memberCount, setMemberCount] = useState(3);
   const [metSet, setMetSet] = useState<Set<string>>(new Set());
   const [status, setStatus] = useState<PeriodStatus>('open');
   const [towerHeight, setTowerHeight] = useState(5);
+
+  // Drop-merge config
+  const [mergeStyle, setMergeStyle] = useState<MergeStyle>('impact');
+  const [colorStyle, setColorStyle] = useState<ColorStyle>('vertical-stripes');
+  const [collapseStyle, setCollapseStyle] = useState<CollapseStyle>('crumble');
+  const [partialBlock, setPartialBlock] = useState<PartialBlockBehavior>('participates');
+  const [shockwave, setShockwave] = useState(true);
+  const [particles, setParticles] = useState(true);
+  const [shake, setShake] = useState(true);
+  const [rotation, setRotation] = useState(false);
+  const [shieldConsumed, setShieldConsumed] = useState(false);
+  const [wobbleProg, setWobbleProg] = useState(0.5);
 
   const activeMembers = MOCK_MEMBERS.slice(0, memberCount);
 
@@ -86,9 +174,28 @@ export default function AnimationTestScreen() {
     setStatus('collapsed');
   }
 
+  function toggleWobble() {
+    setStatus((s) => (s === 'wobbling' ? 'open' : 'wobbling'));
+  }
+
+  const isDropMerge = concept === 'drop-merge';
+
   function renderConcept() {
     const props = { members: formingMembers, periodStatus: status };
     switch (concept) {
+      case 'drop-merge':
+        return (
+          <DropMergeDemo
+            {...props}
+            mergeStyle={mergeStyle}
+            colorStyle={colorStyle}
+            effects={{ shockwave, particles, shake, rotation }}
+            collapseStyle={collapseStyle}
+            partialBlockBehavior={partialBlock}
+            shieldConsumed={shieldConsumed}
+            wobbleProgress={wobbleProg}
+          />
+        );
       case 'block-drop':
         return <BlockDropDemo {...props} />;
       case 'layer-cake':
@@ -109,6 +216,7 @@ export default function AnimationTestScreen() {
   return (
     <ScrollView className="flex-1 bg-background">
       <View className="gap-6 p-6">
+        {/* Header */}
         <View className="flex-row items-center justify-between">
           <View>
             <Pressable onPress={() => router.back()}>
@@ -161,8 +269,10 @@ export default function AnimationTestScreen() {
             <CardTitle>{currentConcept.label}</CardTitle>
           </CardHeader>
           <CardContent>
-            <View className={concept === 'block-drop' ? '' : 'items-center'}>
-              <View className={concept === 'block-drop' ? '' : 'w-3/5'}>{renderConcept()}</View>
+            <View className={isDropMerge || concept === 'block-drop' ? '' : 'items-center'}>
+              <View className={isDropMerge || concept === 'block-drop' ? '' : 'w-3/5'}>
+                {renderConcept()}
+              </View>
             </View>
 
             {/* Member toggles */}
@@ -213,6 +323,135 @@ export default function AnimationTestScreen() {
           </CardContent>
         </Card>
 
+        {/* Drop-merge configuration */}
+        {isDropMerge && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Drop-Merge Settings</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <View className="gap-4">
+                <OptionRow
+                  label="Merge style"
+                  value={mergeStyle}
+                  onChange={setMergeStyle}
+                  options={[
+                    { value: 'impact', label: 'Impact' },
+                    { value: 'phase-through', label: 'Phase-through' },
+                    { value: 'stack-then-compress', label: 'Stack+compress' },
+                  ]}
+                />
+
+                <OptionRow
+                  label="Color style"
+                  value={colorStyle}
+                  onChange={setColorStyle}
+                  options={[
+                    { value: 'vertical-stripes', label: 'V-stripes' },
+                    { value: 'horizontal-layers', label: 'H-layers' },
+                    { value: 'blended', label: 'Blended' },
+                  ]}
+                />
+
+                <View className="gap-1">
+                  <Text variant="small" className="font-semibold text-muted-foreground">
+                    Impact effects
+                  </Text>
+                  <View className="flex-row flex-wrap gap-2">
+                    <ToggleChip
+                      label="Shockwave"
+                      enabled={shockwave}
+                      onToggle={() => setShockwave((v) => !v)}
+                    />
+                    <ToggleChip
+                      label="Particles"
+                      enabled={particles}
+                      onToggle={() => setParticles((v) => !v)}
+                    />
+                    <ToggleChip
+                      label="Shake"
+                      enabled={shake}
+                      onToggle={() => setShake((v) => !v)}
+                    />
+                    <ToggleChip
+                      label="Rotation"
+                      enabled={rotation}
+                      onToggle={() => setRotation((v) => !v)}
+                    />
+                  </View>
+                </View>
+              </View>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Collapse configuration */}
+        {isDropMerge && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Collapse Settings</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <View className="gap-4">
+                <OptionRow
+                  label="Collapse style"
+                  value={collapseStyle}
+                  onChange={setCollapseStyle}
+                  options={[
+                    { value: 'crumble', label: 'Crumble' },
+                    { value: 'topple', label: 'Topple' },
+                    { value: 'sink', label: 'Sink' },
+                    { value: 'shatter', label: 'Shatter' },
+                    { value: 'fade-wobble', label: 'Fade-wobble' },
+                  ]}
+                />
+
+                <OptionRow
+                  label="Partial block on collapse"
+                  value={partialBlock}
+                  onChange={setPartialBlock}
+                  options={[
+                    { value: 'participates', label: 'Participates' },
+                    { value: 'rejects', label: 'Rejects' },
+                    { value: 'dissolves', label: 'Dissolves' },
+                  ]}
+                />
+              </View>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Wobble & shield */}
+        {isDropMerge && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Wobble & Shield</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <View className="gap-4">
+                <OptionRow
+                  label="Wobble intensity"
+                  value={String(wobbleProg)}
+                  onChange={(v) => setWobbleProg(Number(v))}
+                  options={[
+                    { value: '0.25', label: 'Low' },
+                    { value: '0.5', label: 'Medium' },
+                    { value: '0.75', label: 'High' },
+                    { value: '1', label: 'Urgent' },
+                  ]}
+                />
+
+                <View className="flex-row items-center justify-between">
+                  <Text variant="small" className="font-semibold text-muted-foreground">
+                    Shield consumed (golden shimmer)
+                  </Text>
+                  <Switch value={shieldConsumed} onValueChange={setShieldConsumed} />
+                </View>
+              </View>
+            </CardContent>
+          </Card>
+        )}
+
         {/* Controls */}
         <Card>
           <CardHeader>
@@ -226,7 +465,7 @@ export default function AnimationTestScreen() {
                   Members
                 </Text>
                 <View className="flex-row gap-2">
-                  {[2, 3].map((n) => (
+                  {[2, 3, 4, 5, 6].map((n) => (
                     <Button
                       key={n}
                       variant={memberCount === n ? 'default' : 'outline'}
@@ -261,6 +500,17 @@ export default function AnimationTestScreen() {
                 <Button size="sm" onPress={triggerCollapsed} className="bg-red-600">
                   <Text className="text-white">Collapse</Text>
                 </Button>
+                {isDropMerge && (
+                  <Button
+                    size="sm"
+                    onPress={toggleWobble}
+                    className={status === 'wobbling' ? 'bg-amber-600' : 'bg-amber-400'}
+                  >
+                    <Text className="text-white">
+                      {status === 'wobbling' ? 'Stop Wobble' : 'Wobble'}
+                    </Text>
+                  </Button>
+                )}
               </View>
             </View>
           </CardContent>

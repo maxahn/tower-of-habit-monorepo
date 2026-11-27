@@ -52,6 +52,12 @@ _Avoid_: Inactive, paused, suspended
 A tower-wide buffer earned when active members survive a period while another member is on a declared absence. One shield is earned per survived period during any absence. Shields auto-consume to prevent a collapse when a member misses quota. Maximum 3 shields per tower.
 _Avoid_: Freebie, buffer, credit, immunity
 
+## Animation
+
+**Forming block**:
+The in-progress visual at the top of the tower representing the current period. Appears as members meet their quota, accumulating their colors and increasing in opacity. Solidifies into a permanent tower block when all active members complete, or when a streak shield absorbs a miss.
+_Avoid_: Ghost block (overloaded with per-member drop animation), preview block
+
 ## Absence
 
 **Absence**:
