@@ -80,6 +80,7 @@ const arbTower = (periodStart: LocalDate): fc.Arbitrary<TowerConfig> =>
       periodUnit: 'day' as const,
       weekResetDay: null,
       runStartDate: hasRun && t.currentStreak > 0 ? addDays(periodStart, -t.currentStreak) : null,
+      shieldCount: 0,
     }));
 
 const arbMember = (i: number): fc.Arbitrary<MemberPeriodState> =>

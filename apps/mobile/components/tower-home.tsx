@@ -181,7 +181,13 @@ export function TowerHome({
         )}
 
       {/* Absence controls */}
-      {myMember && <AbsenceControls towerId={data.tower.id} member={myMember} />}
+      {myMember && (
+        <AbsenceControls
+          towerId={data.tower.id}
+          member={myMember}
+          currentPeriodEnd={data.currentPeriod?.periodEnd ?? null}
+        />
+      )}
 
       {/* Members */}
       <Card>

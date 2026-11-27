@@ -27,7 +27,15 @@ function addDays(d: Date, n: number): Date {
   return r;
 }
 
-export function AbsenceControls({ towerId, member }: { towerId: string; member: TowerMember }) {
+export function AbsenceControls({
+  towerId,
+  member,
+  currentPeriodEnd,
+}: {
+  towerId: string;
+  member: TowerMember;
+  currentPeriodEnd: string | null;
+}) {
   const declare = useDeclareAbsence(towerId);
   const cancel = useCancelAbsence(towerId);
   const [days, setDays] = useState(1);
@@ -69,10 +77,14 @@ export function AbsenceControls({ towerId, member }: { towerId: string; member: 
   }
 
   const maxDays = MAX_ABSENCE_DAYS;
-  const today = new Date();
-  const from = toLocalDate(today);
-  const to = toLocalDate(addDays(today, days - 1));
-  const returnDate = addDays(today, days);
+  // Default from to the next period's start date (currentPeriodEnd + 1 day).
+  // The backend rejects any from date before the next period start.
+  const nextPeriodStart = currentPeriodEnd
+    ? addDays(new Date(currentPeriodEnd + 'T00:00:00'), 1)
+    : addDays(new Date(), 1);
+  const from = toLocalDate(nextPeriodStart);
+  const to = toLocalDate(addDays(nextPeriodStart, days - 1));
+  const returnDate = addDays(nextPeriodStart, days);
 
   const handleDeclare = () => {
     declare.mutate({ from, to }, { onError: (err) => Alert.alert('Error', err.message) });

@@ -58,7 +58,7 @@ export type TowerConfig = PeriodScheduleConfig & {
   /** First period of the current run; null when currentStreak is 0. */
   runStartDate: LocalDate | null;
   /** Streak shields banked (0–3). Shields absorb a collapse. */
-  shieldCount?: number;
+  shieldCount: number;
 };
 
 /** The 2.2 spec's PeriodWindow (ISO-string instants). */
@@ -206,7 +206,7 @@ export function evaluatePeriod(input: EvaluationInput): EvaluationOutput {
   });
 
   // Shield logic: a collapse is absorbed when the tower has shields banked.
-  const shieldCount = tower.shieldCount ?? 0;
+  const shieldCount = tower.shieldCount;
   const shieldConsumed = collapsed && shieldCount > 0;
   if (shieldConsumed) collapsed = false;
 

@@ -147,6 +147,7 @@ const TOWER: TowerConfig = {
   height: 0,
   currentStreak: 0,
   runStartDate: null,
+  shieldCount: 0,
 };
 const WINDOW = computePeriodWindow(TOWER, '2026-03-10');
 

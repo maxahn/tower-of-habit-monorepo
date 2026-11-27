@@ -32,6 +32,7 @@ function towerFor(row: ZoneWindowRow): TowerConfig {
     height: HEIGHT,
     currentStreak: HEIGHT,
     runStartDate: addDays(row.start, -HEIGHT),
+    shieldCount: 0,
   };
 }
 

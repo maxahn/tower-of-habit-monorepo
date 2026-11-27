@@ -545,6 +545,7 @@ describe('a return mid-period is effective from the open period start', () => {
       height: 0,
       currentStreak: 0,
       runStartDate: null,
+      shieldCount: 0,
     };
     const window = computePeriodWindow(tower, DAY);
     const entriesOn: LocalDate[] = [DAY];

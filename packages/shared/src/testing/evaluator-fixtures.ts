@@ -280,6 +280,7 @@ const TOWER: TowerConfig = {
   height: 0,
   currentStreak: 0,
   runStartDate: null,
+  shieldCount: 0,
 };
 
 /** A tower whose current run is `height` survived days ending yesterday. */

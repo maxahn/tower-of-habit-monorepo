@@ -38,6 +38,7 @@ const TOWER: TowerConfig = {
   height: 0,
   currentStreak: 0,
   runStartDate: null,
+  shieldCount: 0,
 };
 
 const PERIOD_START: LocalDate = '2026-03-10';
