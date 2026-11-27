@@ -1,6 +1,7 @@
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
+import { BlockDropDemo } from '~/components/forming-block-drop';
 import { EmberBlock } from '~/components/forming-block-ember';
 import { GravityWellBlock } from '~/components/forming-block-gravity';
 import { MoltenPourBlock } from '~/components/forming-block-pour';
@@ -25,6 +26,11 @@ const MOCK_MEMBERS: { id: string; name: string; color: string }[] = [
 type PeriodStatus = 'open' | 'wobbling' | 'survived' | 'collapsed';
 
 const CONCEPTS = [
+  {
+    key: 'block-drop',
+    label: 'Block Drop',
+    desc: 'Block falls from sky, lands with impact + shockwave',
+  },
   { key: 'layer-cake', label: 'Layer Cake', desc: 'Colored stripes slide in per member' },
   { key: 'gravity-well', label: 'Gravity Well', desc: 'Orbs hover, then slam down together' },
   { key: 'molten-pour', label: 'Molten Pour', desc: 'Liquid fills a mold, then cools' },
@@ -38,7 +44,7 @@ export default function AnimationTestScreen() {
   if (!__DEV__) return <Redirect href="/habits" />;
 
   const { colorScheme, toggleColorScheme } = useColorScheme();
-  const [concept, setConcept] = useState<ConceptKey>('layer-cake');
+  const [concept, setConcept] = useState<ConceptKey>('block-drop');
   const [memberCount, setMemberCount] = useState(2);
   const [metSet, setMetSet] = useState<Set<string>>(new Set());
   const [status, setStatus] = useState<PeriodStatus>('open');
@@ -83,6 +89,8 @@ export default function AnimationTestScreen() {
   function renderConcept() {
     const props = { members: formingMembers, periodStatus: status };
     switch (concept) {
+      case 'block-drop':
+        return <BlockDropDemo {...props} />;
       case 'layer-cake':
         return <FormingBlock {...props} />;
       case 'gravity-well':
@@ -153,8 +161,8 @@ export default function AnimationTestScreen() {
             <CardTitle>{currentConcept.label}</CardTitle>
           </CardHeader>
           <CardContent>
-            <View className="items-center">
-              <View className="w-3/5">{renderConcept()}</View>
+            <View className={concept === 'block-drop' ? '' : 'items-center'}>
+              <View className={concept === 'block-drop' ? '' : 'w-3/5'}>{renderConcept()}</View>
             </View>
 
             {/* Member toggles */}
