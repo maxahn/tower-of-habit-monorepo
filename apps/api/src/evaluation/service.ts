@@ -1,9 +1,11 @@
 import {
   appendBaseBlock,
   closeTowerRun,
+  decrementShieldCount,
   ensurePeriod,
   extendTowerRun,
   getPeriod,
+  incrementShieldCount,
   listBaseBlocksForTower,
   listQualifyingDaysInRange,
   lockPeriodForEvaluation,
@@ -165,6 +167,11 @@ export async function evaluateTowerPeriod(
     if (out.baseBlock) baseBlock = await writeBaseBlock(tx, tower, loaded, out);
     towerAfter = await closeTowerRun(tx, tower.id);
   }
+
+  // Streak shield bookkeeping: earn when excused member present on survive,
+  // consume when a collapse was absorbed by an available shield.
+  if (out.shieldEarned) towerAfter = await incrementShieldCount(tx, tower.id);
+  if (out.shieldConsumed) towerAfter = await decrementShieldCount(tx, tower.id);
 
   const transitions = await applyMemberships(tx, tower, loaded, out, now);
 
