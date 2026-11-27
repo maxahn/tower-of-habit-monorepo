@@ -1,4 +1,4 @@
-Status: open
+Status: resolved
 Type: task
 
 # Add shieldCount to towers, remove voluntaryAbsenceDaysUsed from memberships

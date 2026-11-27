@@ -257,6 +257,7 @@ describe('run bounds, heightDays and periodsSurvived', () => {
       height: RUN_DAYS,
       currentStreak: RUN_DAYS,
       runStartDate: RUN_START,
+      shieldCount: 0,
     };
     const window = computePeriodWindow(tower, COLLAPSE_DAY);
     const out = evaluatePeriod({
